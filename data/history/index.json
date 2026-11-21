@@ -648,6 +648,50 @@
    "new": 22,
    "removed": 92,
    "price_changed": 0
+  },
+  {
+   "id": "2026-11-19T08-11-31+0800",
+   "generated_at": "2026-11-19T08:11:31+08:00",
+   "total": 2041,
+   "with_part_number": 1993,
+   "path": "history/2026-11-19T08-11-31+0800.json",
+   "compared_to": "2026-11-18T20-04-47+0800",
+   "new": 95,
+   "removed": 637,
+   "price_changed": 0
+  },
+  {
+   "id": "2026-11-19T20-04-29+0800",
+   "generated_at": "2026-11-19T20:04:29+08:00",
+   "total": 2604,
+   "with_part_number": 2556,
+   "path": "history/2026-11-19T20-04-29+0800.json",
+   "compared_to": "2026-11-19T08-11-31+0800",
+   "new": 615,
+   "removed": 28,
+   "price_changed": 0
+  },
+  {
+   "id": "2026-11-20T20-12-07+0800",
+   "generated_at": "2026-11-20T20:12:07+08:00",
+   "total": 2606,
+   "with_part_number": 2558,
+   "path": "history/2026-11-20T20-12-07+0800.json",
+   "compared_to": "2026-11-19T20-04-29+0800",
+   "new": 26,
+   "removed": 48,
+   "price_changed": 0
+  },
+  {
+   "id": "2026-11-21T08-08-28+0800",
+   "generated_at": "2026-11-21T08:08:28+08:00",
+   "total": 2655,
+   "with_part_number": 2607,
+   "path": "history/2026-11-21T08-08-28+0800.json",
+   "compared_to": "2026-11-20T20-12-07+0800",
+   "new": 74,
+   "removed": 25,
+   "price_changed": 0
   }
  ]
 }
