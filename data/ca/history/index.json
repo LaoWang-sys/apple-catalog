@@ -1,0 +1,15 @@
+{
+ "snapshots": [
+  {
+   "id": "2026-12-02T05-07-46+0800",
+   "generated_at": "2026-12-02T05:07:46+08:00",
+   "total": 1888,
+   "with_part_number": 1837,
+   "path": "history/2026-12-02T05-07-46+0800.json",
+   "compared_to": null,
+   "new": 0,
+   "removed": 0,
+   "price_changed": 0
+  }
+ ]
+}

@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>Apple 美国官网商品目录</title>
+<title>Apple 商品目录（美国 / 加拿大）</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 :root{
@@ -23,6 +23,11 @@ body{
   border-bottom:1px solid var(--line); margin:0 -20px 16px; padding:12px 20px;
 }
 .meta{color:var(--muted);font-size:13px}
+.topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.topbar .meta{flex:1 1 320px}
+.region{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:#fff;flex:0 0 auto}
+.region button{border:0;border-radius:0;background:transparent;padding:6px 18px;font-weight:600;color:var(--muted);align-self:auto}
+.region button.on{background:var(--accent);color:#fff}
 .grid{display:grid;gap:14px}
 @media(min-width:900px){
   .grid-main{grid-template-columns:minmax(0,300px) minmax(0,1fr);align-items:start}
@@ -93,15 +98,21 @@ code{font-size:12px;background:#f0f0f2;padding:1px 5px;border-radius:4px}
 </head>
 <body>
 <div class="wrap">
-  <div class="topbar"><div class="meta" id="meta">加载中…</div></div>
+  <div class="topbar">
+    <div class="region" id="regionSwitch" role="group" aria-label="地区">
+      <button type="button" data-region="us" class="on">🇺🇸 美国</button>
+      <button type="button" data-region="ca">🇨🇦 加拿大</button>
+    </div>
+    <div class="meta" id="meta">加载中…</div>
+  </div>
 
   <div class="grid grid-main">
     <aside class="side grid">
       <div class="card">
         <h2>筛选</h2>
         <div class="bar">
-          <label>最低价 ($)<input id="min" type="number" step="0.01"></label>
-          <label>最高价 ($)<input id="max" type="number" step="0.01"></label>
+          <label>最低价 (<span class="cur">USD</span>)<input id="min" type="number" step="0.01"></label>
+          <label>最高价 (<span class="cur">USD</span>)<input id="max" type="number" step="0.01"></label>
           <label class="grow">搜索（名称/部件号）<input id="q" placeholder="例如 Watch 或 MXP63AM/A"></label>
           <label>类别<select id="cat"><option value="">全部类别</option></select></label>
           <label>快递筛选<select id="deliv">
@@ -129,7 +140,7 @@ code{font-size:12px;background:#f0f0f2;padding:1px 5px;border-radius:4px}
           <button id="histLatest" class="ghost" type="button">回到最新</button>
         </div>
         <div id="histSummary" class="meta">正在加载历史索引…</div>
-        <div class="note">每次抓取都会保存独立快照，不会覆盖旧记录。发货信息来自 Apple <code>/shop/sba/availability-message</code>（邮编见上方 meta）。</div>
+        <div class="note">每次抓取都会保存独立快照，不会覆盖旧记录。发货信息来自 Apple <code>/shop/sba/availability-message</code>（邮编见上方 meta）。美国与加拿大各自独立抓取、独立保存历史。。</div>
       </div>
     </aside>
 
@@ -139,7 +150,7 @@ code{font-size:12px;background:#f0f0f2;padding:1px 5px;border-radius:4px}
         <div id="count"></div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>名称</th><th>部件号</th><th>价格 (USD)</th><th>发货时间</th><th>是否可快递</th><th>加急</th><th>自提</th><th>类别</th><th>最后发现</th></tr></thead>
+            <thead><tr><th>名称</th><th>部件号</th><th>价格 (<span class="cur">USD</span>)</th><th>发货时间</th><th>是否可快递</th><th>加急</th><th>自提</th><th>类别</th><th>最后发现</th></tr></thead>
             <tbody id="tb"></tbody>
           </table>
         </div>
@@ -150,6 +161,11 @@ code{font-size:12px;background:#f0f0f2;padding:1px 5px;border-radius:4px}
 <script>
 
 let D,rows=[],HIST={snapshots:[]},viewing='latest';
+const REGIONS={us:{name:'美国',cur:'USD',sym:'$',dir:'data/',emb:'__DATA__'},ca:{name:'加拿大',cur:'CAD',sym:'CA$',dir:'data/ca/',emb:'__DATA_CA__'}};
+let REGION=(()=>{const q=new URLSearchParams(location.search).get('region');if(q&&REGIONS[q.toLowerCase()])return q.toLowerCase();
+  return 'us'})(); // default US; ?region=ca opens Canada
+const R=()=>REGIONS[REGION];
+const money=v=>R().sym+Number(v).toFixed(2);
 const $=id=>document.getElementById(id);
 const fmtT=s=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})+'（北京时间）':'—';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -157,6 +173,34 @@ const li=(a,f)=>a&&a.length?'<ul>'+a.slice(0,200).map(f).join('')+(a.length>200?
 const lk=i=>`<a href="${esc(i.url)}" target="_blank">${esc(i.name)}</a> ${esc(i.part_number||'')}`;
 const yn=v=>{const x=(v||'unknown');const lab=x==='yes'?'是':x==='no'?'否':'未知';const cls=x==='yes'?'yes':x==='no'?'no':'unk';return `<span class="badge ${cls}">${lab}</span>`;};
 
+function getLatest(){
+  const e=window[R().emb];
+  return e?Promise.resolve(e):fetch(R().dir+'products.json',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(R().name+'目录数据不可用 ('+r.status+')');return r.json()});
+}
+function getHist(){
+  return fetch(R().dir+'history/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{snapshots:[]}).catch(()=>({snapshots:[]}));
+}
+function paintRegion(){
+  document.querySelectorAll('#regionSwitch button').forEach(b=>b.classList.toggle('on',b.dataset.region===REGION));
+  document.querySelectorAll('.cur').forEach(e=>e.textContent=R().cur);
+  document.title='Apple '+R().name+'官网商品目录';
+}
+async function setRegion(r,init){
+  if(!REGIONS[r])return;
+  REGION=r; paintRegion();
+  if(!init){
+    const u=new URL(location.href); if(r==='us')u.searchParams.delete('region'); else u.searchParams.set('region',r);
+    history.replaceState(null,'',u);
+    $('cat').value='';
+  }
+  $('meta').textContent='加载中…'; $('tb').innerHTML=''; $('count').textContent='';
+  try{
+    const [d,idx]=await Promise.all([getLatest(),getHist()]);
+    if(REGION!==r)return; // switched again meanwhile
+    HIST=idx||{snapshots:[]}; viewing='latest'; fillHistSelect(); applyData(d,'最新目录'); renderHistSummary();
+  }catch(e){$('meta').textContent='加载失败：'+e}
+}
+document.querySelectorAll('#regionSwitch button').forEach(b=>b.onclick=()=>{if(b.dataset.region!==REGION)setRegion(b.dataset.region)});
 function fillCats(items){
   const sel=$('cat'); const keep=sel.value; sel.innerHTML='<option value="">全部类别</option>';
   [...new Set(items.map(i=>i.category))].sort().forEach(c=>sel.add(new Option(c,c)));
@@ -168,15 +212,15 @@ function showChanges(c){
     <span class="badge">价格变动 ${c.price_changed.length}</span>
     <span class="badge">新增 ${c.new.length}</span>
     <span class="badge">下架 ${c.removed.length}</span>
-    <h4>价格变动（${c.price_changed.length}）</h4>${li(c.price_changed,i=>`<li>${lk(i)}：$${i.old_price} → $${i.price}</li>`)}
-    <h4>新增（${c.new.length}）</h4>${li(c.new,i=>`<li>${lk(i)} $${i.price}</li>`)}
-    <h4>下架（${c.removed.length}）</h4>${li(c.removed,i=>`<li>${lk(i)} $${i.price}</li>`)}`;
+    <h4>价格变动（${c.price_changed.length}）</h4>${li(c.price_changed,i=>`<li>${lk(i)}：${R().sym}${i.old_price} → ${R().sym}${i.price}</li>`)}
+    <h4>新增（${c.new.length}）</h4>${li(c.new,i=>`<li>${lk(i)} ${R().sym}${i.price}</li>`)}
+    <h4>下架（${c.removed.length}）</h4>${li(c.removed,i=>`<li>${lk(i)} ${R().sym}${i.price}</li>`)}`;
 }
 function applyData(d,label){
   D=d;const m=d.meta||{};
   const fc=m.fulfillment_coverage||{};
   const zipNote=m.fulfillment_resolved_zip?`实际邮编 ${m.fulfillment_resolved_zip}`:(m.fulfillment_requested_zip?`请求邮编 ${m.fulfillment_requested_zip}`:'');
-  $('meta').innerHTML=`正在查看：${esc(label)} ｜ 抓取时间：${fmtT(m.generated_at)} ｜ 商品总数：${m.total??(d.items||[]).length} ｜ 含部件号：${m.with_part_number??'—'}
+  $('meta').innerHTML=`${esc(R().name)}（${R().cur}） ｜ 正在查看：${esc(label)} ｜ 抓取时间：${fmtT(m.generated_at)} ｜ 商品总数：${m.total??(d.items||[]).length} ｜ 含部件号：${m.with_part_number??'—'}
     ${fc.ship_estimate!=null?`｜ 有发货时间：${fc.ship_estimate}`:''}
     ${fc.delivery_yes!=null?`｜ 可快递：${fc.delivery_yes}`:''}
     ${zipNote?`｜ ${zipNote}`:''}`;
@@ -189,7 +233,7 @@ $('count').textContent=`共 ${rows.length} 件商品`;
 $('tb').innerHTML=rows.map(i=>`<tr>
   <td><a href="${esc(i.url)}" target="_blank">${esc(i.name)}</a></td>
   <td>${esc(i.part_number)||'—'}</td>
-  <td class="p">$${Number(i.price).toFixed(2)}</td>
+  <td class="p">${money(i.price)}</td>
   <td class="ship" title="${esc(i.ship_estimate||'')}">${esc(i.ship_estimate)||'—'}</td>
   <td>${yn(i.delivery_available)}</td>
   <td>${yn(i.express_available)}</td>
@@ -216,7 +260,7 @@ function fillHistSelect(){
 }
 
 async function loadLatest(){
-  const d=window.__DATA__?window.__DATA__:await fetch('data/products.json',{cache:'no-store'}).then(r=>r.json());
+  const d=await getLatest();
   viewing='latest'; $('histSel').value='latest';
   applyData(d,'最新目录'); renderHistSummary();
 }
@@ -224,23 +268,18 @@ async function loadSnapshot(id){
   const s=(HIST.snapshots||[]).find(x=>x.id===id);
   if(!s){alert('找不到该快照');return;}
   $('histSummary').textContent='正在加载快照…';
-  const d=await fetch('data/'+s.path,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});
+  const d=await fetch(R().dir+s.path,{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json();});
   viewing=id; applyData(d,'历史快照 '+s.id); renderHistSummary();
 }
 
 ['min','max','q','cat','deliv','sort'].forEach(id=>$(id).addEventListener('input',render));
 $('reset').onclick=()=>{['min','max','q'].forEach(i=>$(i).value='');$('cat').value='';$('deliv').value='';render()};
-$('csv').onclick=()=>{const h=['名称','部件号','价格','发货时间','是否可快递','加急','自提','类别','链接','最后发现'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+$('csv').onclick=()=>{const h=['名称','部件号','价格('+R().cur+')','发货时间','是否可快递','加急','自提','类别','链接','最后发现'];const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
 const t='\ufeff'+[h,...rows.map(i=>[i.name,i.part_number,i.price,i.ship_estimate,i.delivery_available,i.express_available,i.pickup_available,i.category,i.url,i.last_seen])].map(r=>r.map(q).join(',')).join('\n');
-const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='apple-products-filtered.csv';a.click()};
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='apple-products-'+REGION+'-filtered.csv';a.click()};
 $('histSel').onchange=renderHistSummary;
 $('histLoad').onclick=()=>{const v=$('histSel').value; if(v==='latest')loadLatest(); else loadSnapshot(v);};
 $('histLatest').onclick=()=>loadLatest();
 
-Promise.all([
-  window.__DATA__?Promise.resolve(window.__DATA__):fetch('data/products.json',{cache:'no-store'}).then(r=>r.json()),
-  fetch('data/history/index.json',{cache:'no-store'}).then(r=>r.ok?r.json():{snapshots:[]}).catch(()=>({snapshots:[]}))
-]).then(([d,idx])=>{
-  HIST=idx||{snapshots:[]}; fillHistSelect(); applyData(d,'最新目录'); renderHistSummary();
-}).catch(e=>$('meta').textContent='加载失败：'+e);
+setRegion(REGION,true);
 </script></body></html>
