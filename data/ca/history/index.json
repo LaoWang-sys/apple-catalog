@@ -43,6 +43,17 @@
    "new": 106,
    "removed": 16,
    "price_changed": 0
+  },
+  {
+   "id": "2026-12-03T20-05-48+0800",
+   "generated_at": "2026-12-03T20:05:48+08:00",
+   "total": 1988,
+   "with_part_number": 1937,
+   "path": "history/2026-12-03T20-05-48+0800.json",
+   "compared_to": "2026-12-03T08-04-26+0800",
+   "new": 6,
+   "removed": 33,
+   "price_changed": 0
   }
  ]
 }
