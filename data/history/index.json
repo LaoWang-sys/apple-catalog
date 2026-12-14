@@ -978,6 +978,17 @@
    "new": 8,
    "removed": 6,
    "price_changed": 13
+  },
+  {
+   "id": "2026-12-14T20-10-58+0800",
+   "generated_at": "2026-12-14T20:10:58+08:00",
+   "total": 2630,
+   "with_part_number": 2582,
+   "path": "history/2026-12-14T20-10-58+0800.json",
+   "compared_to": "2026-12-13T20-13-23+0800",
+   "new": 1,
+   "removed": 18,
+   "price_changed": 0
   }
  ]
 }
