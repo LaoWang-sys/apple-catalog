@@ -1165,6 +1165,17 @@
    "new": 20,
    "removed": 83,
    "price_changed": 0
+  },
+  {
+   "id": "2026-12-24T20-26-03+0800",
+   "generated_at": "2026-12-24T20:26:03+08:00",
+   "total": 2706,
+   "with_part_number": 2658,
+   "path": "history/2026-12-24T20-26-03+0800.json",
+   "compared_to": "2026-12-24T08-17-20+0800",
+   "new": 69,
+   "removed": 2,
+   "price_changed": 0
   }
  ]
 }
